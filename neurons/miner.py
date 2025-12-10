@@ -122,7 +122,6 @@ class Miner(BaseMinerNeuron):
             return True, "Missing dendrite or hotkey"
 
         # Check if hotkey is registered in the metagraph
-        uid = self.metagraph.hotkeys.index(synapse.dendrite.hotkey)
         if (
             not self.config.blacklist.allow_non_registered
             and synapse.dendrite.hotkey not in self.metagraph.hotkeys
@@ -131,6 +130,9 @@ class Miner(BaseMinerNeuron):
                 f"Blacklisting un-registered hotkey {synapse.dendrite.hotkey}"
             )
             return True, "Unrecognized hotkey"
+
+        # Get UID after confirming hotkey exists
+        uid = self.metagraph.hotkeys.index(synapse.dendrite.hotkey)
 
         # Only allow validators if configured to enforce validator permits
         if self.config.blacklist.force_validator_permit:
@@ -168,6 +170,13 @@ class Miner(BaseMinerNeuron):
         """
         if synapse.dendrite is None or synapse.dendrite.hotkey is None:
             bt.logging.warning("Received a request without a dendrite or hotkey.")
+            return 0.0
+
+        # Check if hotkey is registered before getting UID
+        if synapse.dendrite.hotkey not in self.metagraph.hotkeys:
+            bt.logging.trace(
+                f"Hotkey {synapse.dendrite.hotkey} not in metagraph, returning 0.0 priority"
+            )
             return 0.0
 
         # Use stake amount as priority score
